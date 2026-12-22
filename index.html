@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<title>Mis días de trabajo</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:12px}
+h1{font-size:18px;margin:0 0 8px}
+.card{background:#1e293b;border-radius:14px;padding:12px;margin-bottom:12px}
+.big{font-size:22px;font-weight:700;color:#38bdf8}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.m h3{margin:0 0 4px;font-size:14px;text-transform:capitalize}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+.g .h{opacity:.5}
+.d{padding:5px 0;border-radius:6px;cursor:pointer}
+.d.w{background:#0ea5e9;color:#fff;font-weight:700}
+.d.t{outline:2px solid #facc15}
+button,textarea{font:inherit;border-radius:8px;border:0;padding:8px 10px;margin:2px}
+button{background:#334155;color:#fff}
+textarea{width:100%;box-sizing:border-box;background:#0f172a;color:#e2e8f0;height:70px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+</style></head><body>
+<h1>📅 Días de trabajo <span id="yr"></span></h1>
+<div class="card"><div>Próximo día de trabajo:</div><div class="big" id="next">—</div>
+<div id="count" style="opacity:.7;font-size:13px"></div></div>
+<div class="row"><button id="prev">◀</button><button id="nxt">▶</button><button id="edit">Pegar fechas</button><button id="exp">Copiar fechas</button></div>
+<div class="card" id="box" hidden><div style="font-size:13px;margin-bottom:4px">Pega fechas (AAAA-MM-DD, separadas por espacio, coma o línea):</div>
+<textarea id="ta"></textarea><button id="save">Guardar</button></div>
+<div style="font-size:12px;opacity:.6;margin:6px 0">Toca un día para marcarlo/desmarcarlo.</div>
+<div class="months" id="cal"></div>
+<script>
+const K='diasTrabajo';let year=Math.max(2027,new Date().getFullYear()>2027?new Date().getFullYear():2027);
+let S=new Set(JSON.parse(localStorage.getItem(K)||'[]'));
+const save=()=>localStorage.setItem(K,JSON.stringify([...S].sort()));
+const p=n=>String(n).padStart(2,'0'),key=(y,m,d)=>`${y}-${p(m+1)}-${p(d)}`;
+const today=new Date(),tk=key(today.getFullYear(),today.getMonth(),today.getDate());
+function render(){
+ yr.textContent=year;cal.innerHTML='';
+ for(let m=0;m<12;m++){
+  const first=new Date(year,m,1),off=(first.getDay()+6)%7,n=new Date(year,m+1,0).getDate();
+  let h=`<div class="m card"><h3>${first.toLocaleDateString('es',{month:'long'})}</h3><div class="g">`+'LMXJVSD'.split('').map(c=>`<div class="h">${c}</div>`).join('')+'<div></div>'.repeat(off);
+  for(let d=1;d<=n;d++){const k=key(year,m,d);h+=`<div class="d${S.has(k)?' w':''}${k==tk?' t':''}" data-k="${k}">${d}</div>`}
+  cal.insertAdjacentHTML('beforeend',h+'</div></div>');
+ }
+ const up=[...S].filter(k=>k>=tk).sort()[0];
+ next.textContent=up?new Date(up+'T00:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}):'Sin fechas';
+ count.textContent=[...S].filter(k=>k.startsWith(year)).length+' días en '+year;
+}
+cal.onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.has(k)?S.delete(k):S.add(k);save();render()};
+prev.onclick=()=>{year--;render()};nxt.onclick=()=>{year++;render()};
+edit.onclick=()=>{box.hidden=!box.hidden;ta.value=[...S].sort().join('\n')};
+document.getElementById('save').onclick=()=>{S=new Set((ta.value.match(/\d{4}-\d{2}-\d{2}/g)||[]));save();box.hidden=true;render()};
+exp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText([...S].sort().join('\n'));exp.textContent='¡Copiado!'};
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
